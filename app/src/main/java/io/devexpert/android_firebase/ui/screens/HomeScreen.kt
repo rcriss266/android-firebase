@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.ExitToApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,6 +43,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.devexpert.android_firebase.ui.navigation.Routes
 import io.devexpert.android_firebase.ui.screens.login.ContactsScreen
 import io.devexpert.android_firebase.ui.screens.login.NotesScreen
@@ -88,6 +90,18 @@ fun HomeScreen(analytics: AnalyticsManager, navigation: NavController) {
                 },
                 colors = TopAppBarDefaults.topAppBarColors(),
                 actions = {
+                    IconButton(
+                        onClick = {
+                            val crashlytics = FirebaseCrashlytics.getInstance()
+                            crashlytics.setCustomKey("pruebaClaveHome", "Valor a enviar")
+                            crashlytics.log("Mnesaje log desde HomeScreen")
+
+                            throw RuntimeException("Error forzada desde HomeScreen")
+
+                        }
+                    ) {
+                        Icon(Icons.Default.Warning, contentDescription = "Forzar Error")
+                    }
                     IconButton(
                         onClick = {
                             showDialog = true
@@ -194,7 +208,7 @@ sealed class BottomNavScreen(val route: String, val title: String, val icon: Ima
         icon = Icons.Default.Person
     )
     object Note : BottomNavScreen(
-        route = "notes",
+        route = "notas",
         title = "Notas",
         icon = Icons.Default.List
     )

@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.devexpert.android_firebase.R
 import io.devexpert.android_firebase.ui.navigation.Routes
 import io.devexpert.android_firebase.ui.theme.Purple40
@@ -138,6 +140,25 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
                 text = "Continuar con Google",
                 icon = R.drawable.ic_google,
                 color = Color(0xFFF1F1F1)
+            )
+            Spacer(modifier = Modifier.height(25.dp))
+            ClickableText(
+                text = AnnotatedString("Forzar cierre Crshlytics"),
+                onClick = {
+                    val crashlytics = FirebaseCrashlytics.getInstance()
+                    crashlytics.setCustomKey("pruebaClave", "valor de la prueba clave")
+                    crashlytics.log("Mensaje personalizado desde un log")
+
+                    throw RuntimeException("Error forzado desde LoginScrean")
+
+
+                },
+                style = TextStyle(
+                    fontSize = 14.sp,
+                    fontFamily = FontFamily.Default,
+                    textDecoration = TextDecoration.Underline,
+                    color = Purple40
+                )
             )
             Spacer(modifier = Modifier.height(24.dp))
             ClickableText(

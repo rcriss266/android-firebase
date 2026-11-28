@@ -68,7 +68,7 @@ fun NotesScreen(firestoreManager: FirestoreManager = remember { FirestoreManager
             }
         )
         onDispose {
-            listener.remove()
+            listener?.remove()
         }
     }
 

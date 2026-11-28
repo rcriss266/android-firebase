@@ -64,7 +64,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
             }
         )
         onDispose {
-            listener.remove()
+            listener?.remove()
         }
     }
 
