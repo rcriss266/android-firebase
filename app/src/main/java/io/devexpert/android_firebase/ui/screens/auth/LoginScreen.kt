@@ -1,5 +1,6 @@
 package io.devexpert.android_firebase.ui.screens.auth
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -44,7 +45,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
 import androidx.navigation.NavController
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.devexpert.android_firebase.R
 import io.devexpert.android_firebase.ui.navigation.Routes
@@ -52,6 +58,7 @@ import io.devexpert.android_firebase.ui.theme.Purple40
 import io.devexpert.android_firebase.utils.AnalyticsManager
 import io.devexpert.android_firebase.utils.AuthManager
 import io.devexpert.android_firebase.utils.AuthRes
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,7 +71,9 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var isEmailLoading by remember { mutableStateOf(false) }
     var isGuestLoading by remember { mutableStateOf(false) }
+    var isGoogleLoading by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     Box(
@@ -108,14 +117,38 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
             Box(modifier = Modifier.padding(horizontal = 40.dp)) {
                 Button(
                     onClick = {
-                        navigation.navigate(Routes.Home.route)
+                        if (email.isBlank() || password.isBlank()) {
+                            Toast.makeText(context, "Ingresa correo y contraseña", Toast.LENGTH_SHORT).show()
+                        } else {
+                            isEmailLoading = true
+                            scope.launch {
+                                when (val result = authManager.signInWithEmail(email.trim(), password.trim())) {
+                                    is AuthRes.Success -> {
+                                        isEmailLoading = false
+                                        analytics.logButtonClicked("Login: Correo Exitoso")
+                                        navigation.navigate(Routes.Home.route) {
+                                            popUpTo(Routes.Login.route) { inclusive = true }
+                                        }
+                                    }
+                                    is AuthRes.Error -> {
+                                        isEmailLoading = false
+                                        Toast.makeText(context, result.errorMessage, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        }
                     },
+                    enabled = !isEmailLoading,
                     shape = RoundedCornerShape(50.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
-                    Text(text = "INICIAR SESIÓN")
+                    if (isEmailLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
+                    } else {
+                        Text(text = "INICIAR SESIÓN")
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -164,11 +197,30 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
             Spacer(modifier = Modifier.height(12.dp))
             SocialMediaButton(
                 onClick = {
-                    navigation.navigate(Routes.Home.route)
+                    if (!isGoogleLoading) {
+                        isGoogleLoading = true
+                        launchGoogleSignIn(
+                            context = context,
+                            scope = scope,
+                            authManager = authManager,
+                            analytics = analytics,
+                            onSuccess = {
+                                isGoogleLoading = false
+                                navigation.navigate(Routes.Home.route) {
+                                    popUpTo(Routes.Login.route) { inclusive = true }
+                                }
+                            },
+                            onError = { errorMsg ->
+                                isGoogleLoading = false
+                                Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
+                            }
+                        )
+                    }
                 },
-                text = "Continuar con Google",
+                text = if (isGoogleLoading) "Iniciando con Google..." else "Continuar con Google",
                 icon = R.drawable.ic_google,
-                color = Color(0xFFF1F1F1)
+                color = Color(0xFFF1F1F1),
+                isLoading = isGoogleLoading
             )
             Spacer(modifier = Modifier.height(25.dp))
             ClickableText(
@@ -205,6 +257,55 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
     }
 }
 
+private fun launchGoogleSignIn(
+    context: Context,
+    scope: CoroutineScope,
+    authManager: AuthManager,
+    analytics: AnalyticsManager,
+    onSuccess: () -> Unit,
+    onError: (String) -> Unit
+) {
+    scope.launch {
+        try {
+            val credentialManager = CredentialManager.create(context)
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(false)
+                .setServerClientId("448343110624-2ei96njadmoupnjln877j79om95lvrdp.apps.googleusercontent.com")
+                .setAutoSelectEnabled(false)
+                .build()
+
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build()
+
+            val result = credentialManager.getCredential(
+                request = request,
+                context = context
+            )
+
+            val credential = result.credential
+            if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                val idToken = googleIdTokenCredential.idToken
+
+                when (val authRes = authManager.signInWithGoogle(idToken)) {
+                    is AuthRes.Success -> {
+                        analytics.logButtonClicked("Login: Google Exitoso")
+                        onSuccess()
+                    }
+                    is AuthRes.Error -> {
+                        onError(authRes.errorMessage)
+                    }
+                }
+            } else {
+                onError("Credencial de Google no reconocida")
+            }
+        } catch (e: Exception) {
+            onError(e.message ?: "Cancelado o error al iniciar sesión con Google")
+        }
+    }
+}
+
 @Composable
 fun SocialMediaButton(
     onClick: () -> Unit,
@@ -232,7 +333,7 @@ fun SocialMediaButton(
             if (isLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = Color.White,
+                    color = if (icon == R.drawable.ic_incognito) Color.White else Color.Black,
                     strokeWidth = 2.dp
                 )
             } else {

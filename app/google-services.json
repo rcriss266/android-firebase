@@ -12,7 +12,12 @@
           "package_name": "com.franlop.android_firebase"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "448343110624-2ei96njadmoupnjln877j79om95lvrdp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC5vxbWq7nfYAm4kmZQ3WLbUFDxnYXcOyk"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "448343110624-2ei96njadmoupnjln877j79om95lvrdp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
@@ -31,7 +41,20 @@
           "package_name": "io.devexpert.android_firebase"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "448343110624-2nc8hpg06ueoe37bm0eb9sqqem7og2it.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "io.devexpert.android_firebase",
+            "certificate_hash": "bceb6438b01b566c51e59c1691da60d72ef1170b"
+          }
+        },
+        {
+          "client_id": "448343110624-2ei96njadmoupnjln877j79om95lvrdp.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyC5vxbWq7nfYAm4kmZQ3WLbUFDxnYXcOyk"
@@ -39,7 +62,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "448343110624-2ei96njadmoupnjln877j79om95lvrdp.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
