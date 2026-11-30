@@ -43,6 +43,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 import io.devexpert.android_firebase.ui.navigation.Routes
 import io.devexpert.android_firebase.ui.screens.login.ContactsScreen
@@ -54,10 +55,13 @@ import io.devexpert.android_firebase.utils.AnalyticsManager
 fun HomeScreen(analytics: AnalyticsManager, navigation: NavController) {
     analytics.logScreenView(screenName = Routes.Home.route)
     val navController = rememberNavController()
+    val currentUser = remember { FirebaseAuth.getInstance().currentUser }
+    val userDisplayName = if (currentUser?.isAnonymous == true) "Invitado" else (currentUser?.email ?: "Usuario")
 
     var showDialog by remember { mutableStateOf(false) }
 
     val onLogoutConfirmed: () -> Unit = {
+        FirebaseAuth.getInstance().signOut()
         navigation.navigate(Routes.Login.route) {
             popUpTo(Routes.Home.route) { inclusive = true }
         }
@@ -80,7 +84,7 @@ fun HomeScreen(analytics: AnalyticsManager, navigation: NavController) {
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Usuario",
+                                text = userDisplayName,
                                 fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -94,10 +98,9 @@ fun HomeScreen(analytics: AnalyticsManager, navigation: NavController) {
                         onClick = {
                             val crashlytics = FirebaseCrashlytics.getInstance()
                             crashlytics.setCustomKey("pruebaClaveHome", "Valor a enviar")
-                            crashlytics.log("Mnesaje log desde HomeScreen")
+                            crashlytics.log("Mensaje log desde HomeScreen")
 
                             throw RuntimeException("Error forzada desde HomeScreen")
-
                         }
                     ) {
                         Icon(Icons.Default.Warning, contentDescription = "Forzar Error")

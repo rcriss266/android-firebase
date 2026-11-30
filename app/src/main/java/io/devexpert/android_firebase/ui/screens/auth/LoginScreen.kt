@@ -1,5 +1,6 @@
 package io.devexpert.android_firebase.ui.screens.auth
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,13 +29,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,13 +50,21 @@ import io.devexpert.android_firebase.R
 import io.devexpert.android_firebase.ui.navigation.Routes
 import io.devexpert.android_firebase.ui.theme.Purple40
 import io.devexpert.android_firebase.utils.AnalyticsManager
+import io.devexpert.android_firebase.utils.AuthManager
+import io.devexpert.android_firebase.utils.AuthRes
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
     analytics.logScreenView(screenName = Routes.Login.route)
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val authManager = remember { AuthManager() }
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var isGuestLoading by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
     Box(
@@ -126,11 +137,29 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
             Spacer(modifier = Modifier.height(20.dp))
             SocialMediaButton(
                 onClick = {
-                    navigation.navigate(Routes.Home.route)
+                    if (!isGuestLoading) {
+                        isGuestLoading = true
+                        scope.launch {
+                            when (val result = authManager.signInAnonymously()) {
+                                is AuthRes.Success -> {
+                                    isGuestLoading = false
+                                    analytics.logButtonClicked("Login: Modo Invitado Exitoso")
+                                    navigation.navigate(Routes.Home.route) {
+                                        popUpTo(Routes.Login.route) { inclusive = true }
+                                    }
+                                }
+                                is AuthRes.Error -> {
+                                    isGuestLoading = false
+                                    Toast.makeText(context, result.errorMessage, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    }
                 },
-                text = "Continuar como invitado",
+                text = if (isGuestLoading) "Iniciando como invitado..." else "Continuar como invitado",
                 icon = R.drawable.ic_incognito,
-                color = Color(0xFF363636)
+                color = Color(0xFF363636),
+                isLoading = isGuestLoading
             )
             Spacer(modifier = Modifier.height(12.dp))
             SocialMediaButton(
@@ -143,15 +172,13 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
             )
             Spacer(modifier = Modifier.height(25.dp))
             ClickableText(
-                text = AnnotatedString("Forzar cierre Crshlytics"),
+                text = AnnotatedString("Forzar cierre Crashlytics"),
                 onClick = {
                     val crashlytics = FirebaseCrashlytics.getInstance()
                     crashlytics.setCustomKey("pruebaClave", "valor de la prueba clave")
                     crashlytics.log("Mensaje personalizado desde un log")
 
-                    throw RuntimeException("Error forzado desde LoginScrean")
-
-
+                    throw RuntimeException("Error forzado desde LoginScreen")
                 },
                 style = TextStyle(
                     fontSize = 14.sp,
@@ -179,7 +206,13 @@ fun LoginScreen(analytics: AnalyticsManager, navigation: NavController) {
 }
 
 @Composable
-fun SocialMediaButton(onClick: () -> Unit, text: String, icon: Int, color: Color) {
+fun SocialMediaButton(
+    onClick: () -> Unit,
+    text: String,
+    icon: Int,
+    color: Color,
+    isLoading: Boolean = false
+) {
     Surface(
         onClick = onClick,
         modifier = Modifier
@@ -196,12 +229,20 @@ fun SocialMediaButton(onClick: () -> Unit, text: String, icon: Int, color: Color
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            Icon(
-                painter = painterResource(id = icon),
-                modifier = Modifier.size(24.dp),
-                contentDescription = text,
-                tint = Color.Unspecified
-            )
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                Icon(
+                    painter = painterResource(id = icon),
+                    modifier = Modifier.size(24.dp),
+                    contentDescription = text,
+                    tint = Color.Unspecified
+                )
+            }
             Spacer(modifier = Modifier.width(8.dp))
             Text(text = text, color = if (icon == R.drawable.ic_incognito) Color.White else Color.Black)
         }
