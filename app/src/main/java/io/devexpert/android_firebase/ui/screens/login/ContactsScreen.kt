@@ -42,10 +42,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.devexpert.android_firebase.utils.ContactItem
-import io.devexpert.android_firebase.utils.FirestoreManager
+import io.devexpert.android_firebase.utils.RealtimeDatabaseManager
 
 @Composable
-fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreManager() }) {
+fun ContactsScreen(databaseManager: RealtimeDatabaseManager = remember { RealtimeDatabaseManager() }) {
     val contacts = remember { mutableStateListOf<ContactItem>() }
     var isLoading by remember { mutableStateOf(true) }
     var showAddDialog by remember { mutableStateOf(false) }
@@ -53,7 +53,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
     var contactEmail by remember { mutableStateOf("") }
 
     DisposableEffect(Unit) {
-        val listener = firestoreManager.listenToContacts(
+        val listener = databaseManager.listenToContacts(
             onContactsUpdated = { updatedList ->
                 contacts.clear()
                 contacts.addAll(updatedList)
@@ -64,7 +64,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
             }
         )
         onDispose {
-            listener?.remove()
+            databaseManager.removeListener(listener)
         }
     }
 
@@ -75,7 +75,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
                 .padding(16.dp)
         ) {
             Text(
-                text = "Contactos (Firebase)",
+                text = "Contactos (Realtime DB)",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -95,7 +95,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No tienes contactos en Firebase.\n¡Toca el botón + para agregar uno!",
+                        text = "No tienes contactos en Realtime Database.\n¡Toca el botón + para agregar uno!",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -136,7 +136,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
                                 }
                                 IconButton(
                                     onClick = {
-                                        firestoreManager.deleteContact(contact.id)
+                                        databaseManager.deleteContact(contact.id)
                                     }
                                 ) {
                                     Icon(
@@ -168,7 +168,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
         if (showAddDialog) {
             AlertDialog(
                 onDismissRequest = { showAddDialog = false },
-                title = { Text(text = "Agregar Nuevo Contacto") },
+                title = { Text(text = "Agregar Nuevo Contacto en Realtime DB") },
                 text = {
                     Column {
                         OutlinedTextField(
@@ -193,7 +193,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
                     Button(
                         onClick = {
                             if (contactName.isNotBlank()) {
-                                firestoreManager.addContact(
+                                databaseManager.addContact(
                                     name = contactName.trim(),
                                     email = contactEmail.trim()
                                 )
@@ -202,7 +202,7 @@ fun ContactsScreen(firestoreManager: FirestoreManager = remember { FirestoreMana
                         },
                         enabled = contactName.isNotBlank()
                     ) {
-                        Text("Guardar")
+                        Text("Guardar en Realtime DB")
                     }
                 },
                 dismissButton = {
